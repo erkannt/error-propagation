@@ -1,38 +1,32 @@
-import { type Context, Data, Effect, Layer } from "effect";
-import { HttpRouter, HttpServerRequest, HttpServerRespondable, HttpServerResponse } from "effect/http";
+import { type Context, Effect, Layer, pipe } from "effect";
+import { HttpRouter, HttpServerRequest } from "effect/http";
+import { NotFound } from "./http-errors.ts";
 import { handleHello } from "./route-handler.ts";
 import type { GreetingService } from "./services/greeting-service.ts";
 import type { UserService } from "./services/user-service.ts";
 
 export type ViewModelDependencies = Context.Context<GreetingService | UserService>;
 
-export class NoRouteError extends Data.TaggedError("NoRouteError")<{
-  readonly message: string;
-}> {
-  [HttpServerRespondable.symbol]() {
-    return Effect.succeed(HttpServerResponse.text("Not Found", { status: 404 }));
-  }
-}
-
 export const makeRoutes = (resolveDependencies: (url: URL) => ViewModelDependencies) => {
   const ProvideDependencies = HttpRouter.middleware<{
     provides: GreetingService | UserService;
   }>()((httpEffect) =>
-    Effect.gen(function* () {
-      const request = yield* HttpServerRequest.HttpServerRequest;
-      const url = new URL(request.url, "http://localhost");
-      return yield* Effect.provideContext(httpEffect, resolveDependencies(url));
-    }),
+    pipe(
+      HttpServerRequest.HttpServerRequest,
+      Effect.map((request) => resolveDependencies(new URL(request.url, "http://localhost"))),
+      Effect.flatMap((dependencies) => Effect.provideContext(httpEffect, dependencies)),
+    ),
   );
 
-  const HelloRoute = HttpRouter.add("GET", "/hello/:userId", handleHello).pipe(
-    Layer.provide(ProvideDependencies.layer),
+  return Layer.mergeAll(
+    pipe(
+      HttpRouter.add("GET", "/hello/:userId", handleHello),
+      Layer.provide(ProvideDependencies.layer),
+    ),
+    // More specific routes win, so this only matches what nothing else does.
+    HttpRouter.add("*", "*", noRoute),
   );
-
-  // More specific routes win, so this only matches what nothing else does.
-  const CatchAllRoute = HttpRouter.add("*", "*", (request) =>
-    Effect.fail(new NoRouteError({ message: `no route for ${request.method} ${request.url}` })),
-  );
-
-  return Layer.mergeAll(HelloRoute, CatchAllRoute);
 };
+
+const noRoute = (request: HttpServerRequest.HttpServerRequest) =>
+  Effect.fail(new NotFound({ message: `no route for ${request.method} ${request.url}` }));

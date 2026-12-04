@@ -7,12 +7,12 @@ export type HelloViewModel = {
   name: string;
 };
 
-export const buildHelloViewModel = Effect.fn("buildHelloViewModel")(function*(userId: string) {
+export const buildHelloViewModel = Effect.fn("buildHelloViewModel")(function* (userId: string) {
   const greetingService = yield* GreetingService;
   const userService = yield* UserService;
-  const [greeting, name] = yield* Effect.all(
-    [greetingService.getGreeting("en"), userService.getDisplayName(userId)],
+  const viewModel: HelloViewModel = yield* Effect.all(
+    { greeting: greetingService.getGreeting("en"), name: userService.getDisplayName(userId) },
     { concurrency: "unbounded" },
   );
-  return { greeting, name } satisfies HelloViewModel;
+  return viewModel;
 });

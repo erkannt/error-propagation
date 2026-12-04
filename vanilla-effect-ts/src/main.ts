@@ -11,10 +11,10 @@ import { UserService, makeUserService } from "./services/user-service.ts";
 
 const resolveDependencies = (url: URL): ViewModelDependencies => {
   const scenarios = parseScenarios(url.searchParams.getAll("fail"));
-  return Context.make(
-    GreetingService,
-    makeGreetingService(new GreetingApiClient(scenarios.greetingApi)),
-  ).pipe(Context.add(UserService, makeUserService(new UserStore(scenarios.userStore))));
+  return pipe(
+    Context.make(GreetingService, makeGreetingService(new GreetingApiClient(scenarios.greetingApi))),
+    Context.add(UserService, makeUserService(new UserStore(scenarios.userStore))),
+  );
 };
 
 pipe(

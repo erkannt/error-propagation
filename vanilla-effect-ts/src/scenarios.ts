@@ -6,26 +6,13 @@ export type Scenarios = {
   userStore: UserStoreScenario;
 };
 
-export const parseScenarios = (failures: string[]): Scenarios => {
-  const scenarios: Scenarios = { greetingApi: "ok", userStore: "ok" };
-  for (const failure of failures) {
-    switch (failure) {
-      case "external-timeout":
-        scenarios.greetingApi = "timeout";
-        break;
-      case "external-server-error":
-        scenarios.greetingApi = "server-error";
-        break;
-      case "external-malformed":
-        scenarios.greetingApi = "malformed";
-        break;
-      case "internal-connection-lost":
-        scenarios.userStore = "connection-lost";
-        break;
-      case "internal-corrupt":
-        scenarios.userStore = "corrupt";
-        break;
-    }
-  }
-  return scenarios;
+const failures: Record<string, Partial<Scenarios>> = {
+  "external-timeout": { greetingApi: "timeout" },
+  "external-server-error": { greetingApi: "server-error" },
+  "external-malformed": { greetingApi: "malformed" },
+  "internal-connection-lost": { userStore: "connection-lost" },
+  "internal-corrupt": { userStore: "corrupt" },
 };
+
+export const parseScenarios = (names: string[]): Scenarios =>
+  Object.assign({ greetingApi: "ok", userStore: "ok" }, ...names.map((name) => failures[name]));
