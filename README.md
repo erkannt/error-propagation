@@ -1,7 +1,5 @@
----
-modified: 2026-12-04T16:16:46+00:00
-created: 2026-12-03T09:19:37+00:00
----
+# Exploring error handling
+
 Let's explore different ways of handling and propagating errors. We will look at several different languages, libraries and approaches.
 
 - vanilla TS
@@ -62,22 +60,22 @@ const statusFor = (error: unknown): number => {
 When we log an `Error` we get the nested causes and stacktraces.
 ```
 GET /hello/world?fail=external-timeout&fail=internal-connection-lost -> 503 WeAreHavingProblemsError: cannot render hello page for user world
-    at handleHello (file:///home/hff/work/learning/error-propagation/vanilla-ts/src/route-handler.ts:23:13)
-    at async file:///home/hff/work/learning/error-propagation/vanilla-ts/src/router.ts:31:14
-    at async Server.<anonymous> (file:///home/hff/work/learning/error-propagation/vanilla-ts/src/main.ts:21:28) {
+    at handleHello (file:///.../ts/src/route-handler.ts:23:13)
+    at async file:///.../ts/src/router.ts:31:14
+    at async Server.<anonymous> (file:///.../ts/src/main.ts:21:28) {
   [cause]: UnavailableError: user store unavailable
-      at Object.getDisplayName (file:///home/hff/work/learning/error-propagation/vanilla-ts/src/services/user-service.ts:15:15)
-      at buildHelloViewModel (file:///home/hff/work/learning/error-propagation/vanilla-ts/src/viewmodel.ts:20:22)
+      at Object.getDisplayName (file:///.../ts/src/services/user-service.ts:15:15)
+      at buildHelloViewModel (file:///.../ts/src/viewmodel.ts:20:22)
       ... 6 lines matching cause stack trace ...
       at HTTPParser.parserOnHeadersComplete (node:_http_common:125:17) {
     [cause]: UserStoreError: connection to user store lost
-        at UserStore.findById (file:///home/hff/work/learning/error-propagation/vanilla-ts/src/libs/user-store.ts:31:13)
-        at Object.getDisplayName (file:///home/hff/work/learning/error-propagation/vanilla-ts/src/services/user-service.ts:12:22)
-        at buildHelloViewModel (file:///home/hff/work/learning/error-propagation/vanilla-ts/src/viewmodel.ts:20:22)
-        at handleHello (file:///home/hff/work/learning/error-propagation/vanilla-ts/src/route-handler.ts:19:29)
-        at dispatch (file:///home/hff/work/learning/error-propagation/vanilla-ts/src/router.ts:23:10)
-        at file:///home/hff/work/learning/error-propagation/vanilla-ts/src/router.ts:31:20
-        at Server.<anonymous> (file:///home/hff/work/learning/error-propagation/vanilla-ts/src/main.ts:21:34)
+        at UserStore.findById (file:///.../ts/src/libs/user-store.ts:31:13)
+        at Object.getDisplayName (file:///.../ts/src/services/user-service.ts:12:22)
+        at buildHelloViewModel (file:///.../ts/src/viewmodel.ts:20:22)
+        at handleHello (file:///.../ts/src/route-handler.ts:19:29)
+        at dispatch (file:///.../ts/src/router.ts:23:10)
+        at file:///.../ts/src/router.ts:31:20
+        at Server.<anonymous> (file:///.../ts/src/main.ts:21:34)
         at Server.emit (node:events:514:28)
         at parserOnIncoming (node:_http_server:1293:12)
         at HTTPParser.parserOnHeadersComplete (node:_http_common:125:17) {
@@ -97,7 +95,7 @@ Before we try tackling some of these issues in TypeScript, let's look at approac
 
 ## Go -- error basics
 
-In Go the convention is that functions that can fail return two values, happy and unhappy path are distinguished using `nil`. The err needs to be checked before you proceed to use the value.
+In Go, the convention is that functions that can fail return two values; the happy and unhappy paths are distinguished using `nil`. The `err` needs to be checked before you proceed to use the value.
 
 ```go
 value, err := thisMightFail(input)
@@ -111,7 +109,7 @@ If we have a function that itself can return an error, we can add context to any
 
 ```go
 if err != nil {
-	return nil, fmt.Errorf("failed to percolate %s: %w", thingToPercolate, err) 
+	return nil, fmt.Errorf("failed to percolate %s: %w", thingToPercolate, err)
 }
 ```
 
@@ -127,7 +125,7 @@ Whenever a function encounters an error condition or has to handle an error it h
 
 Of course humans will still be reading sentinels and structured data, just as machines can interpret messages. The above boundaries arise from ergonomics.
 
-We could instruct branching code by doing string comparisons against *messages*, but then the compiler can't protect us from typos or changes to the message across files/libraries. Similarly we could instruct branching code by inspecting *structured data*, but in my experience, switching on *sentinels* is more legible. The most common use case I've encountered for *structured data* is being able to triage and query errors from collected logs.
+We could instruct branching code by doing string comparisons against *messages*, but then the compiler can't protect us from typos or changes to the message across files/libraries. Similarly, we could instruct branching code by inspecting *structured data*, but in my experience, switching on *sentinels* is more legible. The most common use case I've encountered for *structured data* is being able to triage and query errors from collected logs.
 
 In all three context types we should be able to pass along upstream errors.
 ## An aside about some assumptions
@@ -202,11 +200,11 @@ fmt.Errorf("failed to get user: %w: %v", &UserStoreError{UserId: 23423423}, dbEr
 
 var storeErr *UserStoreError
 if errors.As(err, &storeErr) {return storeErr.UserId}
-// alternatively if we don't need access to the data, we can still use .Is
+// or with errors.AsType (Go 1.26+), discarding the value if we only care that the type matches
 if _, ok := errors.AsType[*UserStoreError](err); ok {return 503}
 ```
 
-Several things going on here. In TypeScript we implemented sentinels and structured data errors in a similar way using objects. In Go, if we want a sentinel we use package level error values (`var ErrX = errors.New(...)`). If we want structured data we implement `Error() string` for our type. Naming convention is that error values start with `Err` and error types end with `Error` (go.dev/wiki/Errors). Error values are checked with `.Is` and error types with `.As/.AsType`. 
+Several things going on here. In TypeScript we implemented sentinels and structured data errors in a similar way using objects. In Go, if we want a sentinel we use package level error values (`var ErrX = errors.New(...)`). If we want structured data we implement `Error() string` for our type. The naming convention is that error values start with `Err` and error types end with `Error` (go.dev/wiki/Errors). Error values are checked with `.Is` and error types with `.As/.AsType`.
 
 ## Moaaar types
 
@@ -214,9 +212,9 @@ Comparing the Go and TS throw/catch code I see some nice things:
 - intentional messages instead of stack traces
 - function signatures are explicit about possibly failing
 
-However, the signatures don't tell use _how_ a function can fail. The type is just `error`. Having been exposed the the pattern matching capabilities of e.g. Elm, matching in Go feels a little clunky at times.
+However, the signatures don't tell us _how_ a function can fail. The type is just `error`. Having been exposed to the pattern matching capabilities of e.g. Elm, matching in Go feels a little clunky at times.
 
-So lets look at effect-ts. The concept is the type of `Effect`:
+So let's look at effect-ts. The concept is the type of `Effect`:
 
 ```
          ┌─── Represents the success type
@@ -261,21 +259,21 @@ export class UpstreamError extends Data.TaggedError("UpstreamError")<{
 
 Pattern matching, exhaustiveness checks, explicit function signatures -- what's not to love about this?
 ## Solving for habitability
-In practice I have found that with with explicitly typed errors you can easily end some un-habitable patterns:
+In practice, I have found that with explicitly typed errors you can easily end up with some patterns with poor habitability:
 - code is littered with error definitions
 - either mountains of error transformations or huge error lists in type signatures
-- everything transformed to small set of globally shared error types leading to long range coupling and overloaded concepts e.g. Unavailable
+- everything transformed to a small set of globally shared error types, leading to long-range coupling and overloaded concepts, e.g. `Unavailable`
 
-I think we can avoid these patters by asking: Does code need to branch depending on the type of error?
+I think we can avoid these patterns by asking: Does code need to branch depending on the type of error?
 
 If the answer is no, don't introduce new error types. Be particularly careful at public interfaces. A consumer should not be allowed to switch behaviour based on errors arising from implementation details. If our `UserStore` is returning `RedisDisconnected` errors we have a leaky abstraction.
 
 At this point it is worth refining our error context types. I would argue that we only need to distinguish between _sentinels_ (for code behaviour) and _messages_ (for humans/observability). Either can be augmented with _structured data_ as needed.
 
-For _sentinels_ in effect-ts we keep using `Data.TaggedError` (or `Schema.TaggedError` if need to be persisted e.g. when using effect `Workflow`):
+For _sentinels_ in effect-ts we keep using `Data.TaggedError` (or `Schema.TaggedError` if they need to be persisted, e.g. when using effect `Workflow`):
 
 ```ts
-class NoSuchElement extends Data.TaggedError("NoSuchElement")<>{}
+class NoSuchElement extends Data.TaggedError("NoSuchElement")<{}>{}
 new NoSuchElement()
 
 // with structured data
@@ -285,11 +283,11 @@ new NoSuchElement({id: 42})
 
 For _messages_ I suggest having a general purpose `AppError` or similar to carry context.
 ```ts
-class AppError extends Data.TaggedError("AppError")<>{
+class AppError extends Data.TaggedError("AppError")<{
 	readonly message: string
 	readonly data?: Record<string, unknown>
 	readonly cause?: unknown
-}{}
+}>{}
 Effect.mapError(dbError => new AppError({message: "failed to get user", data: {userId}, cause: dbError}))
 ```
 
@@ -304,13 +302,13 @@ class AppError extends Data.TaggedError("AppError")<{
       (message: string, data?: Record<string, unknown>) =>
       <A, E, R>(self: Effect.Effect<A, E, R>): Effect.Effect<A, AppError, R> =>
         Effect.mapError(self, cause => new AppError({ message, data, cause }))
-		
+
     static fail = (message: string, data?: Record<string, unknown>) =>
       Effect.fail(new AppError({ message, data }))
 }
 ```
 
-These make it easy to a) hide implementation details from consumers while and b) raise new failure cases without boilerplate while adding context for observability.
+These make it easy to a) hide implementation details from consumers and b) raise new failure cases without boilerplate while adding context for observability.
 
 ```ts
 Effect.fn(function*(userId: string) {
