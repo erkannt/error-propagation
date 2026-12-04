@@ -5,11 +5,11 @@ import (
 	"net/http"
 	"net/url"
 
-	"error-propagation/vanilla-go/internal/libs/greetingapi"
-	"error-propagation/vanilla-go/internal/libs/userstore"
-	"error-propagation/vanilla-go/internal/router"
-	"error-propagation/vanilla-go/internal/services"
-	"error-propagation/vanilla-go/internal/viewmodel"
+	"error-propagation/go/internal/libs/greetingapi"
+	"error-propagation/go/internal/libs/userstore"
+	"error-propagation/go/internal/router"
+	"error-propagation/go/internal/services"
+	"error-propagation/go/internal/viewmodel"
 )
 
 type scenarios struct {

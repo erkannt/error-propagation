@@ -10,10 +10,10 @@ import (
 	"slices"
 	"strings"
 
-	"error-propagation/vanilla-go/internal/apperr"
-	"error-propagation/vanilla-go/internal/routehandler"
-	"error-propagation/vanilla-go/internal/validation"
-	"error-propagation/vanilla-go/internal/viewmodel"
+	"error-propagation/go/internal/apperr"
+	"error-propagation/go/internal/routehandler"
+	"error-propagation/go/internal/validation"
+	"error-propagation/go/internal/viewmodel"
 )
 
 type ResolveDependencies func(*url.URL) viewmodel.Dependencies

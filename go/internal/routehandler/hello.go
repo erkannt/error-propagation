@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"regexp"
 
-	"error-propagation/vanilla-go/internal/apperr"
-	"error-propagation/vanilla-go/internal/render"
-	"error-propagation/vanilla-go/internal/validation"
-	"error-propagation/vanilla-go/internal/viewmodel"
+	"error-propagation/go/internal/apperr"
+	"error-propagation/go/internal/render"
+	"error-propagation/go/internal/validation"
+	"error-propagation/go/internal/viewmodel"
 )
 
 var ErrWeAreHavingProblems = errors.New("we are having problems")

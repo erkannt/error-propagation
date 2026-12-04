@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"strings"
 
-	"error-propagation/vanilla-go/internal/apperr"
-	"error-propagation/vanilla-go/internal/libs/greetingapi"
-	"error-propagation/vanilla-go/internal/validation"
+	"error-propagation/go/internal/apperr"
+	"error-propagation/go/internal/libs/greetingapi"
+	"error-propagation/go/internal/validation"
 )
 
 type GreetingService struct {

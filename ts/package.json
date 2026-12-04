@@ -1,5 +1,5 @@
 {
-  "name": "error-propagation-vanilla-ts",
+  "name": "error-propagation-ts",
   "private": true,
   "type": "module",
   "scripts": {
